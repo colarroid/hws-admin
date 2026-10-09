@@ -18,11 +18,18 @@ import { signOut } from "@/app/actions";
  * The rail and the phone panel show the same destinations, so they render
  * from one list. What changes between them is the ground they sit on: the
  * rail is near-black, the panel is the white sheet every other menu uses.
+ *
+ * Organisations first, which is the order of the work rather than the order
+ * of the data. Verifying one is the only thing here that somebody outside is
+ * waiting on: until it is done they cannot post a listing or invite anyone,
+ * and an organisation sat unverified for fourteen days because this screen
+ * was third. Listings and bookings can wait a day without anybody noticing;
+ * the taxonomies are set once a quarter and stay at the bottom.
  */
 const ITEMS = [
+  { href: "/organisations", label: "Organisations", icon: BadgeCheck },
   { href: "/listings", label: "Listings", icon: Rows3 },
   { href: "/bookings", label: "Bookings", icon: CalendarDays },
-  { href: "/organisations", label: "Organisations", icon: BadgeCheck },
   { href: "/taxonomy/zones", label: "Access Zones", icon: Building2 },
   { href: "/taxonomy/situations", label: "Situations", icon: Tags },
 ] as const;
