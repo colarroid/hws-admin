@@ -54,8 +54,9 @@ export default async function ListingsPage({
     <Page width={820} top={56} gap={26}>
       {removed ? (
         <p className="m-0 rounded-card border border-hairline bg-surface px-[22px] py-5 text-[16px] leading-[1.5] text-ink-70">
-          <strong className="font-semibold text-ink">Deleted.</strong> It is
-          gone from the women&apos;s site and from the Reach figures.
+          <strong className="font-semibold text-ink">Deleted.</strong> The
+          record has been removed and no longer appears anywhere on the
+          platform.
         </p>
       ) : null}
 

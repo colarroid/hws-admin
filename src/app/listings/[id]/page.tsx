@@ -114,17 +114,26 @@ export default async function ReviewPage({
         id={listing.id}
         name={listing.name}
         noun="listing"
-        blockers={[
-          { label: "view(s)", count: attached.views },
-          { label: "save(s)", count: attached.saves },
-          { label: "press(es) through to the organisation", count: attached.clickthroughs },
-          { label: "reminder(s) sent to a woman", count: attached.reminders },
+        available="No woman has saved or opened this listing, so deleting it removes nothing from anyone's saved list and changes no figure that has been reported."
+        blocked={[
+          { count: attached.views, one: "view", many: "views" },
+          { count: attached.saves, one: "save", many: "saves" },
+          {
+            count: attached.clickthroughs,
+            one: "visit to the organisation",
+            many: "visits to the organisation",
+          },
+          {
+            count: attached.reminders,
+            one: "reminder sent to a woman",
+            many: "reminders sent to women",
+          },
         ]}
-        alsoGoes={[
-          { label: "situation tag(s)", count: attached.situations },
-          { label: "moderation record(s)", count: attached.reviews },
+        carried={[
+          { count: attached.situations, one: "situation tag", many: "situation tags" },
+          { count: attached.reviews, one: "moderation record", many: "moderation records" },
         ]}
-        instead="Hide it instead, which takes it off every woman-facing surface and keeps the record of who did it and why."
+        instead="To withdraw a listing women have already seen, hide it instead, which keeps its record and the reason it was taken down."
         action={deleteListing}
         error={error ?? null}
       />

@@ -316,16 +316,17 @@ export default async function VerifyOrganisationPage({
         id={organisation.id}
         name={organisation.name}
         noun="organisation"
-        blockers={[
-          { label: "member(s)", count: attached.members },
-          { label: "listing(s)", count: attached.listings },
+        available="Nobody belongs to this organisation and it has posted nothing, so deleting it closes no one's account and removes no published work."
+        blocked={[
+          { count: attached.members, one: "member", many: "members" },
+          { count: attached.listings, one: "listing", many: "listings" },
         ]}
-        alsoGoes={[
-          { label: "profile view(s)", count: attached.profileViews },
-          { label: "Access Zone assignment(s)", count: attached.zones },
-          { label: "open invitation(s)", count: attached.invitations },
+        carried={[
+          { count: attached.profileViews, one: "profile view", many: "profile views" },
+          { count: attached.zones, one: "Access Zone", many: "Access Zones" },
+          { count: attached.invitations, one: "open invitation", many: "open invitations" },
         ]}
-        instead="Decline it instead, which keeps the record of the decision, or ask them to remove it from their end."
+        instead="To turn down an organisation that has applied, decline it instead, which keeps the decision and the reason on file."
         action={deleteOrganisation}
         error={removeError ?? null}
       />
