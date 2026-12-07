@@ -236,3 +236,74 @@ export async function getOrganisationEmails(
 
   return ((data ?? []) as { email: string }[]).map((row) => row.email);
 }
+
+/**
+ * What would be destroyed along with a listing, and what forbids it.
+ *
+ * The delete button on the listing screen only appears for a listing no
+ * woman has touched. This is the question that decides it.
+ *
+ * SAVES ARE NOT READ HERE, and cannot be. saved_items is `for all using
+ * (user_id = auth.uid())`: a woman's saved list is hers, and an admin has no
+ * policy that returns a single row of it. That is right and is not worked
+ * around. What this counts instead is the save *event* in listing_events,
+ * which is an aggregate with no user id in it and is the same figure the
+ * organisation already sees on its own dashboard.
+ *
+ * The two can in principle disagree — a save whose event was never written,
+ * because track() is best-effort and silent. admin_delete_listing checks
+ * saved_items itself and refuses if there is one, so the worst case is a
+ * button that appears and then says no. The alternative, a function handing
+ * the admin tool a count from a woman's saved list, is a door this does not
+ * need opening.
+ */
+export type ListingAttachments = {
+  views: number;
+  saves: number;
+  clickthroughs: number;
+  reminders: number;
+  reviews: number;
+  situations: number;
+  /** Nothing a woman did. Safe to delete. */
+  untouched: boolean;
+};
+
+export async function getListingAttachments(
+  listingId: string,
+): Promise<ListingAttachments> {
+  const supabase = await createClient();
+
+  const [{ data: events }, reminders, reviews, situations] = await Promise.all([
+    supabase.from("listing_events").select("kind").eq("listing_id", listingId),
+    supabase
+      .from("sent_reminders")
+      .select("*", { count: "exact", head: true })
+      .eq("listing_id", listingId),
+    supabase
+      .from("listing_reviews")
+      .select("*", { count: "exact", head: true })
+      .eq("listing_id", listingId),
+    supabase
+      .from("listing_situations")
+      .select("*", { count: "exact", head: true })
+      .eq("listing_id", listingId),
+  ]);
+
+  const kinds = events ?? [];
+  const count = (kind: string) => kinds.filter((e) => e.kind === kind).length;
+
+  const views = count("view");
+  const saves = count("save");
+  const clickthroughs = count("clickthrough");
+  const sent = reminders.count ?? 0;
+
+  return {
+    views,
+    saves,
+    clickthroughs,
+    reminders: sent,
+    reviews: reviews.count ?? 0,
+    situations: situations.count ?? 0,
+    untouched: kinds.length === 0 && sent === 0,
+  };
+}

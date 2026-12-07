@@ -132,3 +132,42 @@ export async function unhideListing(formData: FormData) {
   revalidatePath("/listings/" + listingId);
   redirect(told ? "/listings/" + listingId : "/listings/" + listingId + "?notified=failed");
 }
+
+/**
+ * Remove a listing no woman has saved, opened or been reminded about.
+ *
+ * For duplicates, tests and spam. Not for anything real: deleting a listing
+ * with history takes it off every woman's saved list with no trace and
+ * rewrites reach figures that have already been reported, which is why
+ * admin_delete_listing refuses one and why Hide exists above this.
+ *
+ * The one refusal worth expecting is a save whose event was never written.
+ * The screen cannot see saved_items — a woman's saved list is hers and no
+ * admin policy returns a row of it — so it decides from the event table, and
+ * the database has the last word. That mismatch is rare and this is what it
+ * says when it happens.
+ */
+export async function deleteListing(formData: FormData) {
+  const LIST = "/listings";
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) redirect(LIST);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_listing", { p_id: id });
+
+  if (error) {
+    const why =
+      error.code === "P0001"
+        ? "A woman has saved or opened this listing, so it was left alone. Hide it instead."
+        : error.code === "P0002"
+          ? "It is already gone."
+          : error.code === "42501"
+            ? "That account is not an admin."
+            : "It could not be deleted just then.";
+    redirect(`${LIST}/${id}?error=${encodeURIComponent(why)}`);
+  }
+
+  revalidatePath(LIST);
+  redirect(`${LIST}?removed=1`);
+}

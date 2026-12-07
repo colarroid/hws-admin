@@ -220,3 +220,44 @@ export async function markRejected(formData: FormData) {
       : `${LIST}?notified=failed&why=${encodeURIComponent(told.reason ?? "")}`,
   );
 }
+
+/**
+ * Remove an organisation nobody is in and nothing was posted to.
+ *
+ * The case this exists for: a duplicate that reached verified and spent nine
+ * days on the women's site beside the real one, because taking it off meant
+ * somebody running a script against production with the service role key.
+ *
+ * The rule is not enforced here. admin_delete_organisation refuses anything
+ * with a member or a listing, in the database, where a wrong page cannot
+ * reach past it. This function's job is to call it and to turn its refusals
+ * into sentences, because the screen should never have offered the button if
+ * either of them fires.
+ */
+export async function deleteOrganisation(formData: FormData) {
+  await requireAdmin();
+  const id = text(formData, "id");
+  if (!id) redirect(LIST);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_organisation", {
+    p_id: id,
+  });
+
+  if (error) {
+    const why =
+      error.code === "P0001"
+        ? "Somebody joined it or posted to it while this page was open, so it was left alone."
+        : error.code === "P0002"
+          ? "It is already gone."
+          : error.code === "42501"
+            ? "That account is not an admin."
+            : "It could not be deleted just then.";
+    // Its own parameter, not `error`: that one is read by VerificationForm,
+    // and a delete that failed would surface as a verification problem.
+    redirect(`${LIST}/${id}?removeError=${encodeURIComponent(why)}`);
+  }
+
+  revalidatePath(LIST);
+  redirect(`${LIST}?removed=1`);
+}

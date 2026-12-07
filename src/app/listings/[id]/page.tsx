@@ -5,9 +5,11 @@ import { ArrowLeft, TriangleAlert } from "lucide-react";
 import { Page } from "@/components/ui/Page";
 import { ResultCard, type ResultCardData } from "@/components/ResultCard";
 import { ModerationForm } from "@/components/admin/ModerationForm";
+import { DeleteWhenEmpty } from "@/components/admin/DeleteWhenEmpty";
 import { requireAdmin } from "@/lib/data/admin";
-import { getReviewListing } from "@/lib/data/moderation";
+import { getListingAttachments, getReviewListing } from "@/lib/data/moderation";
 import { COSTS, FORMATS, SOLUTION_KINDS, labelFor } from "@/lib/design/taxonomy";
+import { deleteListing } from "../actions";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 
@@ -26,15 +28,17 @@ export default async function ReviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ notified?: string }>;
+  searchParams: Promise<{ notified?: string; error?: string }>;
 }) {
   await requireAdmin();
 
   const { id } = await params;
-  const { notified } = await searchParams;
+  const { notified, error } = await searchParams;
   const listing = await getReviewListing(id);
 
   if (!listing) notFound();
+
+  const attached = await getListingAttachments(id);
 
   const card: ResultCardData = {
     name: listing.name,
@@ -102,6 +106,28 @@ export default async function ReviewPage({
       <ResultCard data={card} strongest />
 
       <ModerationForm listing={listing} />
+
+      {/* Below the moderation form on purpose. Hiding is the answer for
+          anything a woman has read; this is only ever for something that
+          should not have been posted at all. */}
+      <DeleteWhenEmpty
+        id={listing.id}
+        name={listing.name}
+        noun="listing"
+        blockers={[
+          { label: "view(s)", count: attached.views },
+          { label: "save(s)", count: attached.saves },
+          { label: "press(es) through to the organisation", count: attached.clickthroughs },
+          { label: "reminder(s) sent to a woman", count: attached.reminders },
+        ]}
+        alsoGoes={[
+          { label: "situation tag(s)", count: attached.situations },
+          { label: "moderation record(s)", count: attached.reviews },
+        ]}
+        instead="Hide it instead, which takes it off every woman-facing surface and keeps the record of who did it and why."
+        action={deleteListing}
+        error={error ?? null}
+      />
     </Page>
   );
 }

@@ -12,7 +12,13 @@ import {
   getZonesForOrganisation,
 } from "@/lib/data/markets";
 import { requireAdmin } from "@/lib/data/admin";
-import { getOrganisation, registerLinks } from "@/lib/data/organisations";
+import {
+  getOrganisation,
+  getOrganisationAttachments,
+  registerLinks,
+} from "@/lib/data/organisations";
+import { DeleteWhenEmpty } from "@/components/admin/DeleteWhenEmpty";
+import { deleteOrganisation } from "../actions";
 import {
   AUDIENCES,
   AVAILABILITY,
@@ -61,21 +67,22 @@ export default async function VerifyOrganisationPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; removeError?: string }>;
 }) {
   await requireAdmin();
 
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, removeError } = await searchParams;
   const organisation = await getOrganisation(id);
 
   if (!organisation) notFound();
 
-  const [zones, markets, zoneChoice, marketIds] = await Promise.all([
+  const [zones, markets, zoneChoice, marketIds, attached] = await Promise.all([
     getAccessZones(),
     getMarkets(),
     getZonesForOrganisation(id),
     getMarketsForOrganisation(id),
+    getOrganisationAttachments(id),
   ]);
 
   const links = registerLinks(organisation.registrationNumber);
@@ -300,6 +307,27 @@ export default async function VerifyOrganisationPage({
         listingCount={organisation.listingCount}
         noteError={error === "note"}
         otherError={error && error !== "note" ? error : null}
+      />
+
+      {/* Last on the page, under the decision it is not part of. Declining
+          an organisation is a verification outcome and leaves a record;
+          this is for the ones that were never a real application. */}
+      <DeleteWhenEmpty
+        id={organisation.id}
+        name={organisation.name}
+        noun="organisation"
+        blockers={[
+          { label: "member(s)", count: attached.members },
+          { label: "listing(s)", count: attached.listings },
+        ]}
+        alsoGoes={[
+          { label: "profile view(s)", count: attached.profileViews },
+          { label: "Access Zone assignment(s)", count: attached.zones },
+          { label: "open invitation(s)", count: attached.invitations },
+        ]}
+        instead="Decline it instead, which keeps the record of the decision, or ask them to remove it from their end."
+        action={deleteOrganisation}
+        error={removeError ?? null}
       />
     </Page>
   );

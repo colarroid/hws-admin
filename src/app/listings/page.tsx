@@ -36,11 +36,11 @@ function pageHref(q: string, page: number) {
 export default async function ListingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; removed?: string }>;
 }) {
   await requireAdmin();
 
-  const { q: rawQ, page: rawPage } = await searchParams;
+  const { q: rawQ, page: rawPage, removed } = await searchParams;
   const q = (rawQ ?? "").trim();
   const { items, total, page, pageCount } = await getQueue({
     q,
@@ -52,6 +52,13 @@ export default async function ListingsPage({
 
   return (
     <Page width={820} top={56} gap={26}>
+      {removed ? (
+        <p className="m-0 rounded-card border border-hairline bg-surface px-[22px] py-5 text-[16px] leading-[1.5] text-ink-70">
+          <strong className="font-semibold text-ink">Deleted.</strong> It is
+          gone from the women&apos;s site and from the Reach figures.
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-[10px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h1 className="m-0 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.01em] sm:text-[42px]">

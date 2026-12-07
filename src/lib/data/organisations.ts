@@ -246,3 +246,60 @@ export function registerLinks(number: string | null) {
     company: `https://find-and-update.company-information.service.gov.uk/company/${encodeURIComponent(clean)}`,
   };
 }
+
+/**
+ * What would be destroyed along with an organisation, and what forbids it.
+ *
+ * Empty means nobody belongs to it and it has posted nothing. That is a test
+ * of participation rather than of reach: an organisation with no members and
+ * no listings is not somebody's account and not anybody's work, so removing
+ * it takes nothing away from either.
+ *
+ * Profile views do not forbid it, and are counted so the confirmation can
+ * name them. A profile with no listings behind it leads nowhere, so views of
+ * it are views of an empty page — but they are still a figure that will be
+ * smaller afterwards, and the admin should be told that before pressing
+ * rather than notice it on the Reach screen a week later.
+ */
+export type OrganisationAttachments = {
+  members: number;
+  listings: number;
+  profileViews: number;
+  zones: number;
+  invitations: number;
+  /** Nobody in it and nothing posted. Safe to delete. */
+  empty: boolean;
+};
+
+export async function getOrganisationAttachments(
+  organisationId: string,
+): Promise<OrganisationAttachments> {
+  const supabase = await createClient();
+
+  const of = (table: string) =>
+    supabase
+      .from(table)
+      .select("*", { count: "exact", head: true })
+      .eq("organisation_id", organisationId);
+
+  const [members, listings, profileViews, zones, invitations] =
+    await Promise.all([
+      of("organisation_members"),
+      of("listings"),
+      of("organisation_events"),
+      of("organisation_zones"),
+      of("organisation_invitations"),
+    ]);
+
+  const memberCount = members.count ?? 0;
+  const listingCount = listings.count ?? 0;
+
+  return {
+    members: memberCount,
+    listings: listingCount,
+    profileViews: profileViews.count ?? 0,
+    zones: zones.count ?? 0,
+    invitations: invitations.count ?? 0,
+    empty: memberCount === 0 && listingCount === 0,
+  };
+}
