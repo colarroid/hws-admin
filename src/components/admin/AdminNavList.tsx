@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   CalendarDays,
   Building2,
+  ChartNoAxesColumn,
   LogOut,
   Rows3,
   Tags,
@@ -13,11 +14,15 @@ import {
 import { signOut } from "@/app/actions";
 
 /**
- * The admin's five places, written once.
+ * The admin's six places, written once.
  *
  * The rail and the phone panel show the same destinations, so they render
  * from one list. What changes between them is the ground they sit on: the
  * rail is near-black, the panel is the white sheet every other menu uses.
+ *
+ * Reach sits below the three queues and above the taxonomies, which is the
+ * order of the work: the queues are things somebody is waiting on, Reach is
+ * the question you come here to answer rather than a job to clear.
  *
  * Organisations first, which is the order of the work rather than the order
  * of the data. Verifying one is the only thing here that somebody outside is
@@ -30,6 +35,7 @@ const ITEMS = [
   { href: "/organisations", label: "Organisations", icon: BadgeCheck },
   { href: "/listings", label: "Listings", icon: Rows3 },
   { href: "/bookings", label: "Bookings", icon: CalendarDays },
+  { href: "/analytics", label: "Reach", icon: ChartNoAxesColumn },
   { href: "/taxonomy/zones", label: "Access Zones", icon: Building2 },
   { href: "/taxonomy/situations", label: "Situations", icon: Tags },
 ] as const;
